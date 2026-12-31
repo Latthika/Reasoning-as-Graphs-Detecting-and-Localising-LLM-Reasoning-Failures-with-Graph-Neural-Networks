@@ -1,0 +1,61 @@
+{
+ "status": "real",
+ "source": "notebooks on origin/main, 30 December 2026",
+ "note": "Cut by make_quotes.py. A printed line that contains an em dash is cut before or after it.",
+ "code": {
+  "ask": {
+   "file": "Stage1_Data_Generation.ipynb",
+   "text": "correct = df[df['label'] == 1]\nwrong   = df[df['label'] == 0]\n\nprint(f\"Before balancing: {len(correct)} correct ({len(correct)/len(df)*100:.1f}%), {len(wrong)} wrong ({len(wrong)/len(df)*100:.1f}%)\")\n\n# Keep all wrong traces + 3x that many correct traces = 75/25 split\nn_correct_keep = min(len(wrong) * 3, len(correct))  # never try to sample more than available\ncorrect_sampled = correct.sample(n=n_correct_keep, random_state=42)\ndf_balanced = pd.concat([correct_sampled, wrong]).sample(frac=1, random_state=42).reset_index(drop=True)"
+  },
+  "split": {
+   "file": "Stage1_Data_Generation.ipynb",
+   "text": "def extract_number(text):\n    \"\"\"Extract final answer number from #### marker.\"\"\"\n    if not text:\n        return None\n    m = re.search(r'####\\s*([\\d,\\.]+)', text)\n    if m:\n        return m.group(1).replace(',', '').strip()\n    nums = re.findall(r'\\b\\d+\\.?\\d*\\b', text)\n    return nums[-1] if nums else None"
+  },
+  "link": {
+   "file": "Stage4_Build_Graphs.ipynb",
+   "text": "    # Assign edge type (first match wins: seq > sem > val > men)\n    edge_type_list = []\n    for e in all_edges:\n        et = tuple(e)\n        if et in seq_set:\n            edge_type_list.append(0)\n        elif et in sem_set:\n            edge_type_list.append(1)\n        elif et in val_set:\n            edge_type_list.append(2)\n        else:\n            edge_type_list.append(3)"
+  },
+  "train": {
+   "file": "Stage5_Train_GNN.ipynb",
+   "text": "    def __init__(self, alpha=0.75, gamma=2.0):\n        super().__init__()\n        self.alpha = alpha\n        self.gamma = gamma\n\n    def forward(self, logits, targets):\n        ce = F.cross_entropy(logits, targets, reduction='none')\n        pt = torch.exp(-ce)\n        alpha_t = torch.where(targets == 0,\n                              torch.full_like(ce, self.alpha),\n                              torch.full_like(ce, 1.0 - self.alpha))\n        return (alpha_t * (1.0 - pt) ** self.gamma * ce).mean()"
+  }
+ },
+ "output": {
+  "ask": {
+   "file": "Stage1_Data_Generation.ipynb",
+   "text": "Before balancing: 912 correct (91.5%), 85 wrong (8.5%)\nAfter balancing:  255 correct (75.0%), 85 wrong (25.0%)"
+  },
+  "embed": {
+   "file": "Stage3_Embed_Steps.ipynb",
+   "text": "Done in 20.6 minutes\n[5] Cosine similarity of similar sentences: 0.868\n[6] Cosine similarity of different sentences: 0.068"
+  },
+  "link": {
+   "file": "Stage4_Build_Graphs.ipynb",
+   "text": "Edge counts across all graphs:\n  sequential          : 15084\n  semantic            : 8822\n  value_reuse         : 23926\n  mentions_number     : 17636\nGraphs using edge type 3 (mentions-number): 0"
+  },
+  "test": {
+   "file": "Stage6_Evaluate.ipynb",
+   "text": "Model                          Accuracy     F1 Score      AUC-ROC\n-----------------------------------------------------------------\nText Baseline                    64.5%        0.660        0.639\nGraph Feature                    70.3%        0.720        0.791\nGCN                              74.4%        0.635        0.678\nGAT                              74.4%        0.635        0.678"
+  },
+  "check3": {
+   "file": "Stage6_Evaluate.ipynb",
+   "text": "[3] Predictions cover both classes:\n      only predicting one class GCN: predicts classes [np.int64(1)]\n      only predicting one class GAT: predicts classes [np.int64(1)]"
+  },
+  "passed": {
+   "file": "Stage6_Evaluate.ipynb",
+   "text": "ALL CHECKS PASSED"
+  },
+  "seeds": {
+   "file": "Stage6_Evaluate.ipynb",
+   "text": "Model                         Seed 42   Seed 123   Seed 456      Std\n-----------------------------------------------------------------\nText Baseline                   64.5%      64.5%      64.5%    0.000\nGraph Feature                   70.3%      70.3%      70.3%    0.000\nGCN                             74.4%      74.4%      74.4%    0.000\nGAT                             74.4%      74.4%      74.4%    0.000"
+  },
+  "lowstd": {
+   "file": "Stage6_Evaluate.ipynb",
+   "text": "Low std = consistent results across runs (good)"
+  },
+  "meaningful": {
+   "file": "Stage7_Explain.ipynb",
+   "text": "explainer producing meaningful scores"
+  }
+ }
+}

@@ -1,0 +1,52 @@
+{
+ "status": "real",
+ "source": "notebooks/Stage2_Parse_Steps.ipynb, saved output. The notebook prints the first 100 characters of each step.",
+ "wrong_answer": {
+  "question": "Rica's group won in a dance competition. She got 3/8 of the prize money. From Rica's prize money, she spent 1/5 of it and is now left with $300. How much was the prize money that her group won?",
+  "question_source": "GSM8K, train split, line 3346, official answer 1000",
+  "steps": [
+   {
+    "text": "Let's define the total prize money as 'x'. Rica got 3/8 of the prize money, which means she received",
+    "cut": true
+   },
+   {
+    "text": "Rica spent 1/5 of her prize money, which is (1/5)*(3/8)*x. To find out how much she spent, we need t",
+    "cut": true
+   },
+   {
+    "text": "Rica is left with $300 after spending 1/5 of her prize money. We can set up an equation to represent",
+    "cut": true
+   },
+   {
+    "text": "We can simplify the equation by first finding a common denominator for (3/8) and (1/5), which is 40.",
+    "cut": true
+   },
+   {
+    "text": "Combine like terms to get (15-12)/40*x = 300, which simplifies to (3/40)*x = 300.",
+    "cut": false
+   },
+   {
+    "text": "Multiply both sides by 40/3 to solve for x: x = 300 * (40/3).",
+    "cut": false
+   },
+   {
+    "text": "Calculate the value of x: x = 300 * (40/3) = 4000.",
+    "cut": false
+   }
+  ]
+ },
+ "correct_answer": {
+  "question": "When Nathan is cold, he adds an extra blanket to his bed. Each blanket warms him up by 3 degrees. One night, he was cold enough that he added half of the 14 blankets in his closet on his bed. How many degrees did the blankets warm Nathan up?",
+  "question_source": "GSM8K, train split, line 2448, official answer 21",
+  "steps": [
+   [
+    "First, let's find out how many blankets Nathan added to his bed. Since he added half of the 14 blankets, we divide 14 by 2.",
+    "14 / 2 = 7"
+   ],
+   [
+    "Each blanket warms up Nathan by 3 degrees. To find the total temperature increase, we multiply the number of blankets added by the temperature increase per blanket.",
+    "7 * 3 = 21"
+   ]
+  ]
+ }
+}

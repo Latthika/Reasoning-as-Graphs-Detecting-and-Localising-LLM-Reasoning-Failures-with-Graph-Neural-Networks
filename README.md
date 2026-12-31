@@ -2,6 +2,8 @@
 
 Can the shape of an AI model's reasoning tell you its answer is wrong?
 
+**[See the project website](https://latthika.github.io/Reasoning-as-Graphs-Detecting-and-Localising-LLM-Reasoning-Failures-with-Graph-Neural-Networks/)**
+
 We asked LLaMA-3.1-8B to solve grade-school math problems step by step, turned each answer into a graph, and trained two graph neural networks to spot the wrong ones. **The networks did not work.** They scored 74.4% accuracy by calling every answer correct. A logistic regression on eight simple graph measurements did better at telling right answers from wrong ones.
 
 Graduate course project, Machine Learning with Graphs, Rice University, spring 2026.
