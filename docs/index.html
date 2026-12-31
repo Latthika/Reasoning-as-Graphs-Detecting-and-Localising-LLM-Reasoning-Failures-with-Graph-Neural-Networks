@@ -201,17 +201,6 @@ GAT                             74.4%      74.4%      74.4%    0.000</samp></pre
 <p><strong>There wasn’t much to learn from.</strong> <span>Each network saw 1,363 graphs, and only 343 of them were wrong answers.</span></p>
 <p><strong>The eight measurements overlap.</strong> <span>Several of them rise and fall with length, and one is always zero because the fourth link rule added nothing.</span></p></div>
 </section>
-<section class="white" id="corrections" aria-labelledby="h-corr">
-<h2 id="h-corr">Where our paper and our code disagree</h2>
-<p class="first">We compared the paper with the notebooks and their saved output. The full list is in <a href="https://github.com/Latthika/Reasoning-as-Graphs-Detecting-and-Localising-LLM-Reasoning-Failures-with-Graph-Neural-Networks/blob/main/CORRECTIONS.md">CORRECTIONS.md</a> on GitHub.</p>
-<table class="plain-table corr"><thead><tr><td></td><th scope="col">The paper says</th><th scope="col">The code shows</th></tr></thead><tbody>
-<tr><th scope="row">Share of wrong answers</th><td>Asking at temperature 0.6 gave roughly 25% wrong</td><td>8.5% in the logged batch. We then kept three correct for each wrong</td></tr>
-<tr><th scope="row">Steps per answer</th><td>Median of 7</td><td>4.9 on average</td></tr>
-<tr><th scope="row">Loss weights</th><td>More weight on correct answers</td><td>More weight on wrong answers</td></tr>
-<tr><th scope="row">Network size</th><td>About 200,000 values</td><td>108,834 for the GCN</td></tr>
-<tr><th scope="row">When training stops</th><td>Validation AUC-ROC</td><td>Validation loss</td></tr>
-<tr><th scope="row">Test split</th><td>Stratified by label</td><td>Random</td></tr></tbody></table>
-</section>
 <section class="white" id="next" aria-labelledby="h-next">
 <h2 id="h-next">What I would try next</h2>
 <ol class="next-list"><li>Use step count alone. If it scores close to 0.79, the graphs added very little.</li><li>Remove the answers that were cut short and run everything again.</li><li>Choose the cut-off on the validation set instead of using 50%.</li><li>Train more than three times, on more wrong answers.</li></ol>

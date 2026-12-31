@@ -131,7 +131,7 @@ html:not(.js) .switches button{grid-template-columns:44px 1fr;cursor:default}htm
 html:not(.js) .faded{display:none}
 
 /* Results */
-.results4 h2,.built h2,#why h2,#corrections h2,#next h2,#skills h2,#lessons h2,.end h2{color:var(--cobalt);max-width:19ch;text-wrap:balance}
+.results4 h2,.built h2,#why h2,#next h2,#skills h2,#lessons h2,.end h2{color:var(--cobalt);max-width:19ch;text-wrap:balance}
 section.white+section.white{padding-top:0}
 table{border-collapse:collapse;width:100%}
 th{text-align:left;font-weight:500}td{text-align:left}
