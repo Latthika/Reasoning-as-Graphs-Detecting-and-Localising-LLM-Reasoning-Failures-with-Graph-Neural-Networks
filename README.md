@@ -1,90 +1,73 @@
-# Reasoning-as-Graphs: A Graph Neural Network Pipeline for Detecting and Localising LLM Reasoning Failures
+# Reasoning-as-Graphs
 
-> Course project — Machine Learning with Graphs | Spring 2026 | Rice University
-> Authors: Latthika Selvamurugan, Abhirami Kathirvel
-> Supervisor: Prof. Arlei Lopes da Silva
+Can the shape of an AI model's reasoning tell you its answer is wrong?
 
----
+We asked LLaMA-3.1-8B to solve grade-school math problems step by step, turned each answer into a graph, and trained two graph neural networks to spot the wrong ones. **The networks did not work.** They scored 74.4% accuracy by calling every answer correct. A logistic regression on eight simple graph measurements did better at telling right answers from wrong ones.
 
-## What this project does
+Graduate course project, Machine Learning with Graphs, Rice University, spring 2026.
+Latthika Selvamurugan and Abhirami Kathirvel, supervised by Prof. Arlei Lopes da Silva.
 
-Large language models sometimes write reasoning that looks fluent but ends in a wrong answer. The mistake is usually hidden in a single step. We turn each reasoning trace into a graph (steps as nodes, four edge types between them), train a Graph Neural Network to predict whether the trace is correct, and then run GNNExplainer to point at the step the model relied on most when it predicted "wrong".
+> Corrected on 30 December 2026. Earlier versions of the notebooks and the paper said the networks beat the simple method. They did not. [CORRECTIONS.md](CORRECTIONS.md) lists every change.
 
-The pipeline is the contribution. The classifier itself is competitive but does not beat a strong hand-crafted graph-feature baseline on AUC-ROC.
+## Results
 
----
+Test set: 293 answers, 218 correct and 75 wrong.
 
-## Headline results (test set: 293 traces, 75 wrong, 218 correct)
+| Method | Accuracy | AUC-ROC |
+| --- | --- | --- |
+| Eight graph measurements + logistic regression | 70.3% | **0.791** |
+| GCN | 74.4% | 0.678 |
+| GAT | 74.4% | 0.678 |
+| Text only (average step embedding + logistic regression) | 64.5% | 0.639 |
+| Call every answer correct | 74.4% | 0.500 |
 
-| Model | Accuracy | F1 (wrong class) | AUC-ROC | PR-AUC (wrong) |
-|---|---|---|---|---|
-| Text baseline (logistic regression on full-trace embedding) | 64.5% | 0.660 | 0.639 | 0.42 |
-| Graph-feature baseline (8 hand-crafted features + LR) | 70.3% | 0.720 | **0.791** | **0.55** |
-| GCN (ours) | 74.4% | 0.635 | 0.678 | 0.46 |
-| GAT (ours) | 74.3% | 0.634 | 0.678 | 0.46 |
+The GCN and GAT numbers are averages of three runs. All three runs scored exactly 74.4%, and the saved models label all 293 answers correct, so they catch 0 of the 75 wrong ones.
 
-PR-AUC values are recomputed from the saved probability outputs and rounded.
+Their AUC-ROC of 0.678 is above 0.5, so they did learn something. We never tuned the 50% cut-off to use it.
 
-### Read this honestly
+**Limits of this comparison**
 
-- The base rate for "correct" is 218 / 293 = 74.4%. The GCN's accuracy equals the base rate. At the default 0.5 threshold the GNN behaves close to a majority-class predictor on this split — high accuracy, low F1 on the wrong class.
-- The graph-feature baseline (8 hand-crafted statistics passed to logistic regression) **beats the GCN and GAT on AUC-ROC and PR-AUC**. So learned graph representations did not give us a real ranking gain over hand-crafted graph statistics.
-- The text baseline (logistic regression on a single 768-dim embedding of the whole trace) is the weakest model. The graph structure clearly carries signal that text alone does not.
-- We do not claim the GNN "outperforms" the baselines. We claim graph structure helps and that the explainer pipeline gives a usable interpretability tool on top of any GNN classifier.
+- The two simple methods were fitted on training plus validation data (1,655 answers). The networks trained on 1,363.
+- Three runs is too few to be sure about the gap between the methods.
+- Wrong answers were longer, at 6.3 steps on average against 4.4. The graph measurements may mostly be picking up length. We did not test this.
+- Answers were cut off at 512 tokens. Some may be marked wrong only because they never reached a final answer.
 
-### GNNExplainer finding (with caveats)
+## Data
 
-After base-rate normalisation (dividing failure counts by the number of traces that even contain that step), the most attended-to failure step shifts. Raw counts say Step 2, normalised rate says early steps (1–3) are over-represented relative to availability. Both views are reported in `Stage7_Explain.ipynb`. We removed the earlier, uncorrected "Step 1 = 25.3%" claim — that was raw count divided by `len(wrong_traces)` and is biased by the fact that nearly every trace has a Step 1.
+- Questions come from [GSM8K](https://github.com/openai/grade-school-math) and answers from `llama-3.1-8b-instant` through the Groq API at temperature 0.6.
+- An answer counts as correct if its final number matches.
+- In the batch logged in the Stage 1 notebook, 912 of 997 answers were correct (91.5%).
+- We kept every wrong answer and three correct ones for each. That gave 1,948 answers: 1,461 correct and 487 wrong. **The 25% wrong rate comes from this sampling. It is not the model's error rate.**
+- Random split: 1,363 training, 292 validation, 293 test.
 
-What we keep: the explainer reliably surfaces a small subset of steps per trace, those steps are not uniformly distributed, and inspection of 20 examples (notebook Stage 7) shows the surfaced step is plausibly where the chain diverged in roughly 60–70% of cases. This is qualitative, on a small sample, and we mark it as such in the paper.
+## How it works
 
----
+| Stage | Notebook | What it does |
+| --- | --- | --- |
+| 1 | `Stage1_Data_Generation` | Collects answers and labels them |
+| 2 | `Stage2_Parse_Steps` | Cuts answers into 9,490 steps, 4.9 per answer |
+| 3 | `Stage3_Embed_Steps` | Turns each step into 768 numbers with `all-mpnet-base-v2` |
+| 4 | `Stage4_Build_Graphs` | Links the steps into 1,948 graphs |
+| 5 | `Stage5_Train_GNN` | Trains the GCN, the GAT and the two simple methods |
+| 6 | `Stage6_Evaluate` | Compares them |
+| 7 | `Stage7_Explain` | Runs GNNExplainer on the 75 wrong test answers |
 
-## Pipeline
+**Links between steps**
 
-```
-Stage 1: Generate CoT traces via Groq API on GSM8K problems
-    ↓
-Stage 2: Parse each trace into individual reasoning steps
-    ↓
-Stage 3: Embed each step into a 768-dim vector (all-mpnet-base-v2)
-    ↓
-Stage 4: Build reasoning graphs with 4 edge types
-    ↓
-Stage 5: Train GCN and GAT classifiers (+ 2 baselines)
-    ↓
-Stage 6: Evaluate — accuracy, F1, AUC-ROC, PR-AUC, paired t-tests
-    ↓
-Stage 7: GNNExplainer — surface the step the model attended to
-```
+| Type | Rule |
+| --- | --- |
+| Sequential | One step follows the other |
+| Semantic | Cosine similarity above 0.75 |
+| Value-reuse | A number above 2 appears in both steps |
+| Mentions-number | A number appears in three or more steps |
 
-### Dataset numbers
+The last type never appears in the finished graphs. Any two steps that share a number are already linked by value-reuse.
 
-- 6,000 GSM8K problems sampled, sent through LLaMA-3.1-8B-Instant via Groq (temperature 0.6).
-- 1,948 traces survived filtering (parseable into steps, non-empty answer, deduped).
-- Class distribution: 75% correct, 25% wrong. Imbalanced — we use focal loss to handle this.
-- Split: 1,363 train / 292 val / 293 test, stratified by label.
+**Models.** Both networks have two graph layers (768 to 128 to 64), average pooling and a small classifier. They use focal loss with weight 0.75 on wrong answers and 0.25 on correct ones (gamma 2), Adam at 5e-4, and early stopping on validation loss with patience 30.
 
-We previously called this "balanced". It is not. README and paper are corrected.
+**GNNExplainer.** We hoped it would point at the step that failed. Its scores were almost equal across steps. In the five printed examples, the top step scored 0.4% to 6% above an even split, so we do not claim it finds the error.
 
----
-
-## Graph construction
-
-Each reasoning trace becomes a graph with 4 edge types:
-
-| Edge type | `edge_attr` | Description |
-|---|---|---|
-| Sequential | 0 | Step *i* → Step *i+1* (always added) |
-| Semantic | 1 | Steps with cosine similarity > 0.75 |
-| Value-reuse | 2 | A number from Step *i* reappears in Step *j* |
-| Mentions-number | 3 | A number appears in 3+ steps — all linked |
-
-GAT uses `edge_dim=1` so attention can vary per edge type.
-
----
-
-## Setup
+## Run it
 
 ```bash
 conda create -n reasoning_graphs python=3.10 -y
@@ -94,80 +77,15 @@ pip install -r requirements.txt
 jupyter notebook
 ```
 
-A free Groq API key is needed only for Stage 1. Paste it in `notebooks/Stage1_Data_Generation.ipynb` Cell 3. Free tier gives 6,000 requests/day, enough to regenerate all traces.
+Run the notebooks in order. Stage 1 needs a free [Groq API key](https://console.groq.com). The data, trained models and predictions are not in this repository, so the numbers above can be read in the saved notebook output but not recomputed without running Stage 1 again. New answers from the model will differ from ours.
 
----
+`Reasoning_as_Graphs_Final.ipynb` runs Stages 2 to 7 in one notebook.
 
-## How to run
+## Who did what
 
-### Option A — Stage by stage
+- **Latthika Selvamurugan:** data collection, step splitting, embeddings, graph building and the training loop.
+- **Abhirami Kathirvel:** the graph networks, evaluation code and GNNExplainer stage. Latthika worked on parts of these too.
 
-```
-notebooks/Stage1_Data_Generation.ipynb     → data/gsm8k_with_traces.csv
-notebooks/Stage2_Parse_Steps.ipynb         → data/gsm8k_steps.csv
-notebooks/Stage3_Embed_Steps.ipynb         → data/gsm8k_embeddings.npy
-notebooks/Stage4_Build_Graphs.ipynb        → data/graphs.pt
-notebooks/Stage5_Train_GNN.ipynb           → data/results.json + checkpoints
-notebooks/Stage6_Evaluate.ipynb            → figures + report
-notebooks/Stage7_Explain.ipynb             → data/explanations.json
-```
+## Paper
 
-### Option B — Single combined notebook
-
-`Reasoning_as_Graphs_Final.ipynb` runs Stages 2–7 end to end. Stage 1 is excluded because it needs a Groq API key and takes about 17 minutes per 1,000 problems.
-
----
-
-## Repository structure
-
-```
-reasoning-as-graphs/
-├── README.md
-├── requirements.txt
-├── Reasoning_as_Graphs_Final.ipynb
-├── notebooks/
-│   ├── Stage1_Data_Generation.ipynb
-│   ├── Stage2_Parse_Steps.ipynb
-│   ├── Stage3_Embed_Steps.ipynb
-│   ├── Stage4_Build_Graphs.ipynb
-│   ├── Stage5_Train_GNN.ipynb
-│   ├── Stage6_Evaluate.ipynb
-│   └── Stage7_Explain.ipynb
-├── data/
-│   └── .gitkeep   (generated files excluded — too large for GitHub)
-└── paper/
-    └── reasoning_as_graphs.pdf  
-```
-
-The `data/` folder is empty in the repo. Run Stage 1 to regenerate `gsm8k_with_traces.csv`, then Stages 2–7 to regenerate everything downstream.
-
----
-
-## Models
-
-**GCN** — two `GCNConv` layers (768 → 128 → 64), global mean pooling, MLP head.
-**GAT** — two `GATConv` layers with `edge_dim=1`, global mean pooling, MLP head.
-
-Both trained with focal loss (per-class α = 0.75 on the wrong class, γ = 2.0), Adam (lr = 5e-4), early stopping with patience 30, model selected by **validation AUC-ROC** (not accuracy — accuracy is misleading on this imbalance). Three seeds averaged. Paired t-tests on the three-seed differences are reported in Stage 5.
-
----
-
-## What changed from the previous draft
-
-- Reframed the headline. The GNN no longer "outperforms" the baselines. It is competitive on accuracy and worse on AUC-ROC than the graph-feature baseline.
-- Removed the "balanced 75/25" wording. 75/25 is imbalanced; that is why we use focal loss.
-- Stage 5 model selection moved from validation accuracy to validation AUC-ROC.
-- Focal loss now uses per-class α (was a single scalar applied to both classes).
-- Evaluation reports PR-AUC for the wrong class. This is the right metric for an imbalanced minority-class problem.
-- Stage 5 reports paired t-tests on three-seed differences. The GCN-vs-graph-baseline AUC gap is not significant.
-- Stage 7 GNNExplainer numbers are now base-rate normalised. The "Step 1 = 25.3%" headline was an artefact of every trace having a Step 1.
-- Filename of the paper PDF is corrected.
-
----
-
-## Acknowledgements
-
-Supervised by Prof. Arlei Lopes da Silva, Rice University.
-LLM inference via Groq free tier. Dataset: GSM8K (Cobbe et al.).
-
-
+[The course paper](paper/Reasoning-as-Graph.pdf) is kept as submitted, with a correction notice on the first page. It has not been published. Read [CORRECTIONS.md](CORRECTIONS.md) before quoting any number from it.
